@@ -11,11 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<script src="config.js"></script>
 <script>
-/* ▼▼ 배포 전에 이 두 줄만 채우세요 (Supabase > Project Settings > API) ▼▼
-   URL 과 publishable(또는 anon) 키만 넣습니다. secret / service_role 키는 절대 금지! */
-const SUPABASE_URL = "";
-const SUPABASE_KEY = "";
+/* 설정은 서버의 /config.js 가 Railway 변수로 채운다. 없으면 미리보기 모드로 돈다. */
+const CFG = window.NIGHT_CONFIG || {};
+const SUPABASE_URL = typeof CFG.url === "string" ? CFG.url : "";
+const SUPABASE_KEY = typeof CFG.key === "string" ? CFG.key : "";
 </script>
 <style>
 :root{--night:#1b2553;--night2:#26326a;--line:#46528e;--ink:#f1f3ff;--soft:#bcc5ec;--lamp:#ffcb52;--paper:#f3f5ee;--rule:#c9d3df;--pen:#1c2a5e;--pensoft:#56628a}

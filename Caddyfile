@@ -1,0 +1,37 @@
+{
+	admin off
+	auto_https off
+}
+
+# 호스트 이름으로 거르지 않는다. 포트는 Railway 가 주입한 PORT (start.sh 에서 기본값 8080).
+:{$PORT} {
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+
+	handle /healthz {
+		header Cache-Control no-cache
+		respond "ok" 200
+	}
+
+	# 값의 형식은 start.sh 가 검사한 뒤에만 서버가 뜬다 (따옴표, 줄바꿈 불가)
+	handle /config.js {
+		header Content-Type "text/javascript; charset=utf-8"
+		header Cache-Control no-store
+		respond `window.NIGHT_CONFIG={"url":"{$SUPABASE_URL}","key":"{$SUPABASE_KEY}"};` 200
+	}
+
+	handle /mascot.png {
+		header Cache-Control "public, max-age=3600"
+		root * /srv
+		file_server
+	}
+
+	handle {
+		header Cache-Control no-cache
+		root * /srv
+		file_server
+	}
+}

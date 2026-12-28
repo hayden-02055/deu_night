@@ -2,7 +2,8 @@
   "name": "deu-night",
   "private": true,
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:container": "sh scripts/container-test.sh"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"
