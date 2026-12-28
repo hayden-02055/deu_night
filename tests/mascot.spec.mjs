@@ -1,6 +1,6 @@
 // Phase 1 마스코트 배치 테스트 (docs/sdd-phase1-mascot-hero.v1.md §8, T1–T8)
 // - 실제 site/mascot.png 에 의존하지 않는다: 요청을 가로채 테스트용 PNG 나 404 로 응답한다.
-// - Supabase 에는 요청을 보내지 않는다: 테스트가 읽는 HTML 에서 두 설정값을 빈 문자열로 바꿔 미리보기 모드를 강제한다.
+// - Supabase 에는 요청을 보내지 않는다: config.js 요청을 가로채 빈 설정으로 응답해 미리보기 모드를 강제한다 (Phase 2 C2).
 import { test as base, expect } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
 
@@ -29,7 +29,7 @@ const SPEC_BOX = { x: 706, y: 50, w: 300, h: 270 };
 // ── 공통 준비: 미리보기 모드 강제, 마스코트 요청 가로채기, 외부 요청 차단 ──────
 const test = base.extend({
   site: async ({ page }, use) => {
-    const st = { errors: [], outside: [], rewritten: 0 };
+    const st = { errors: [], outside: [], config: 0 };
     page.on('pageerror', e => st.errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) st.errors.push(m.text()); });
 
@@ -44,11 +44,11 @@ const test = base.extend({
       await page.route(url => url.pathname === '/mascot.png', route => mascot
         ? route.fulfill({ status: 200, contentType: 'image/png', body: mascot })
         : route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' }));
-      await page.route(url => url.pathname === '/' || url.pathname === '/index.html', async route => {
-        const res = await route.fetch();
-        let html = (await res.text()).replace(/(const SUPABASE_(?:URL|KEY)\s*=\s*)(["'`]).*?\2/g, (_, head) => (st.rewritten++, head + '""'));
-        // 마스코트가 메인 스크립트보다 먼저 실패하도록, 메인 스크립트 앞에 늦게 오는 외부 스크립트를 끼운다
-        if (delayScript) html = html.replace(/<script>(?![\s\S]*<script>)/, '<script src="/__delay.js"></script><script>');
+      await page.route(url => url.pathname === '/config.js', route => (st.config++,
+        route.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.NIGHT_CONFIG={"url":"","key":""};' })));
+      // 마스코트가 메인 스크립트보다 먼저 실패하도록, 메인 스크립트 앞에 늦게 오는 외부 스크립트를 끼운다
+      if (delayScript) await page.route(url => url.pathname === '/' || url.pathname === '/index.html', async route => {
+        const html = (await (await route.fetch()).text()).replace(/<script>(?![\s\S]*<script>)/, '<script src="/__delay.js"></script><script>');
         await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
       });
       if (delayScript) await page.route(url => url.pathname === '/__delay.js', async route => {
@@ -57,7 +57,7 @@ const test = base.extend({
       });
 
       await page.goto('/');
-      expect(st.rewritten, 'SUPABASE_URL, SUPABASE_KEY 두 줄을 비워야 한다').toBe(2);
+      expect(st.config, 'config.js 를 가로채 빈 설정으로 응답해야 한다').toBe(1);
       await expect(page.locator('#demo')).toBeVisible();
       await expect(page.locator('#list li').first()).toBeVisible();
       if (mascot) await page.waitForFunction(() => document.getElementById('mascot').naturalWidth > 0);

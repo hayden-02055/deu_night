@@ -1,0 +1,5 @@
+*
+!site
+!Caddyfile
+!start.sh
+**/.DS_Store
