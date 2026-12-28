@@ -27,7 +27,10 @@ button,input{font:inherit;color:inherit}
 .demo{background:var(--lamp);color:#1b2553;padding:8px 20px;font-size:14px;font-weight:600}
 main{max-width:1180px;margin:0 auto;display:grid}
 .top{padding:36px 20px 30px;min-width:0}
-h1{font:700 clamp(46px,12.5vw,76px)/.98 Gaegu,cursive;margin:0 0 14px}
+h1{font:700 clamp(40px,11.5vw,76px)/.98 Gaegu,cursive;margin:0 0 14px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-bottom:14px}
+.hero h1{margin:0}
+#mascot{width:clamp(84px,24vw,132px);height:auto;aspect-ratio:1;object-fit:contain;object-position:right bottom}
 .when{margin:0 0 30px;color:var(--soft)}
 h2{font-size:18px;font-weight:600;margin:0}
 .now{margin:2px 0 10px;color:var(--soft);font-size:15px}
@@ -68,7 +71,9 @@ dialog{border:0;padding:18px;background:var(--paper);color:var(--pen);max-width:
 dialog::backdrop{background:rgba(12,17,45,.8)}
 dialog img{width:100%;display:block}
 dialog p{margin:10px 0 0;font-size:14px}
-@media(min-width:880px){main{grid-template-columns:1.25fr 1fr;min-height:100vh}.top{padding:56px 48px 40px 32px}.book{padding:56px 36px}}
+@media(max-width:359px){h1{font-size:34px}#mascot{width:84px}}
+@media(min-width:880px){main{grid-template-columns:1.25fr 1fr;min-height:100vh}.top{padding:56px 48px 40px 32px}.book{padding:56px 36px}h1{font-size:56px}#mascot{width:120px}}
+@media(min-width:1200px){h1{font-size:68px}#mascot{width:200px}}
 @media(prefers-reduced-motion:reduce){li.new{animation:none}}
 </style>
 </head>
@@ -76,12 +81,15 @@ dialog p{margin:10px 0 0;font-size:14px}
 <div class="demo" id="demo" hidden>미리보기예요. 아래 글은 예시이고, 적은 글은 저장되지 않아요.</div>
 <main>
 <section class="top">
-  <h1>우리 여기서<br>밤새웠다</h1>
+  <div class="hero">
+    <h1>우리 여기서<br>밤새웠다</h1>
+    <img id="mascot" src="mascot.png" alt="" width="600" height="600">
+  </div>
   <p class="when">2026년 12월 28일 오후 5시부터, 동의대에서</p>
   <h2>밤사이 모인 사람</h2>
   <p class="now" id="now">불러오는 중</p>
   <div id="plot"><svg id="svg" role="img" aria-label="시간대별 모인 인원 그래프"></svg><div id="tip" hidden></div></div>
-  <p class="note">추억용 기록이에요. 공식 정족수 집계가 아니에요.<br>첫 세 기록은 뉴스1(20:11, 22:28)과 뉴시스(02:00) 보도 기준이에요.</p>
+  <p class="note">학생들이 만든 추억용 기록이에요. 공식 정족수 집계가 아니에요.<br>첫 세 기록은 뉴스1(20:11, 22:28)과 뉴시스(02:00) 보도 기준이에요.</p>
   <details><summary>표로 보기</summary><table><thead><tr><th>시각</th><th>인원</th></tr></thead><tbody id="tb"></tbody></table></details>
   <form id="admin" hidden>
     <h2>운영</h2>
@@ -116,6 +124,12 @@ function uuid(){if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.g
 const client=store.get("night-id")||uuid();store.set("night-id",client);
 let msgs=new Map(),counts=[],total=0,mine=null,first=true;
 try{mine=JSON.parse(store.get("night-mine"))}catch{}
+const mascot=$("mascot"),hideMascot=()=>{mascot.hidden=true};
+mascot.addEventListener("error",hideMascot);
+if(mascot.complete&&mascot.naturalWidth===0)hideMascot();
+// 원본 비율을 유지하고, 상자의 오른쪽 아래에 맞춘 그리기 좌표
+function containBox(iw,ih,box){const s=Math.min(box.w/iw,box.h/ih),w=iw*s,h=ih*s;return{x:box.x+box.w-w,y:box.y+box.h-h,w,h}}
+const CARD_MASCOT={x:706,y:50,w:300,h:270};
 
 const demo={id:3,counts:[["2026-12-28T20:11+09:00",600],["2026-12-28T22:28+09:00",800],["2026-12-29T02:00+09:00",1124]].map(([at,n])=>({at,n})),
  m:[["핫팩세개","바닥이 차서 패딩 깔고 앉음"],["과제는내일","노트북 켰는데 배터리 7%"],["컵라면요정","옆자리 분이 귤 줬다. 감사합니다"]].map(([nickname,message],i)=>({id:i+1,nickname,message,created_at:new Date(Date.now()-(3-i)*6e5).toISOString()}))};
@@ -207,6 +221,7 @@ $("card").onclick=async()=>{
   try{await Promise.all([document.fonts.load("700 60px Gaegu",mine.msg+mine.nick+"우리여기서밤새웠다"),document.fonts.load("400 30px 'IBM Plex Sans KR'","동의대명시")])}catch{}
   const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d"),F="'IBM Plex Sans KR',sans-serif";
   g.fillStyle="#1b2553";g.fillRect(0,0,1080,1350);g.fillStyle="#f1f3ff";g.font="700 128px Gaegu,cursive";g.fillText("우리 여기서",70,170);g.fillText("밤새웠다",70,296);
+  if(mascot.naturalWidth>0&&/^https?:$/.test(location.protocol)){const m=containBox(mascot.naturalWidth,mascot.naturalHeight,CARD_MASCOT);g.drawImage(mascot,m.x,m.y,m.w,m.h)}
   g.font="400 32px "+F;g.fillStyle="#bcc5ec";g.fillText("2026년 12월 28일 밤, 동의대학교",74,362);
   const [a,b]=range(),top=Math.max(QUORUM,...counts.map(q=>q.n))*1.06,x=t=>80+(t-a)/(b-a)*920,y=n=>780-n/top*340;
   g.strokeStyle="#46528e";g.lineWidth=2;g.beginPath();g.moveTo(80,780);g.lineTo(1000,780);g.stroke();
